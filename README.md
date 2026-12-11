@@ -4,6 +4,10 @@ A lightweight macOS anime desktop companion that sits on your screen while you s
 
 ![Kaoruko desktop companion: cake, reading, and quota alerts](docs/screenshot.png)
 
+**Download:** [Kaoruko for macOS (Apple Silicon, macOS 13+)](https://github.com/czynk5tcn2-afk/Tsibec-desk-pet/releases/latest). Unzip it and drag `薰子.app` into Applications. The app is not notarized, so the first time macOS blocks it, open **System Settings > Privacy & Security** and click **Open Anyway**.
+
+中文：Mac 上的桌宠薰子，陪你学习，额度变了会冒泡提醒。上面下载压缩包，解压拖进「应用程序」就能用；第一次被拦就去「系统设置 > 隐私与安全性」点「仍要打开」。
+
 ## Features
 
 - **Always-on-top & Click-through**: Borderless transparent window floating above all windows. Drag anywhere to reposition; clicks on transparent pixels pass straight through to apps underneath.

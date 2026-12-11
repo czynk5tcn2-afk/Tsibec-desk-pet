@@ -1,0 +1,38 @@
+# Builds Kaoruko.app on a macOS runner (Apple Silicon, ad-hoc signed, not notarized)
+# and attaches a zip to a GitHub Release named after VERSION.
+# Run it from the Actions tab (Run workflow) or by pushing a tag like v1.2.3.
+name: Release app
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  app:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: ./build.sh
+
+      - name: Zip
+        run: |
+          V="$(tr -d '[:space:]' < VERSION)"
+          ditto -c -k --keepParent "build/薰子.app" "Kaoruko-$V-macOS-arm64.zip"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="$(tr -d '[:space:]' < VERSION)"
+          TAG="v$V"
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Kaoruko $V" \
+              --notes "Unzip and drag 薰子.app into Applications (Apple Silicon, macOS 13+). The app is not notarized: the first time macOS blocks it, open System Settings > Privacy & Security and click Open Anyway."
+          fi
+          gh release upload "$TAG" "Kaoruko-$V-macOS-arm64.zip" --clobber
