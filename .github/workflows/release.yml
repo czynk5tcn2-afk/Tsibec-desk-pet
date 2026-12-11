@@ -1,5 +1,5 @@
-# Builds Kaoruko.app on a macOS runner (Apple Silicon, ad-hoc signed, not notarized)
-# and attaches a zip to a GitHub Release named after VERSION.
+# Builds Kaoruko.app as a universal app (Apple Silicon + Intel, ad-hoc signed, not notarized)
+# on an Intel macOS runner and attaches a zip to a GitHub Release named after VERSION.
 # Run it from the Actions tab (Run workflow) or by pushing a tag like v1.2.3.
 name: Release app
 
@@ -13,17 +13,26 @@ permissions:
 
 jobs:
   app:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
       - name: Build
-        run: ./build.sh
+        run: |
+          ./build.sh
+          APP="build/薰子.app"
+          BIN="$APP/Contents/MacOS/Kaoruko"
+          for A in arm64 x86_64; do
+            swiftc -O -swift-version 5 -target "$A-apple-macos13.0" Sources/main.swift -o "build/Kaoruko-$A" -framework AppKit -framework ServiceManagement
+          done
+          lipo -create build/Kaoruko-arm64 build/Kaoruko-x86_64 -output "$BIN"
+          codesign --force --sign - "$APP"
+          lipo -info "$BIN"
 
       - name: Zip
         run: |
           V="$(tr -d '[:space:]' < VERSION)"
-          ditto -c -k --keepParent "build/薰子.app" "Kaoruko-$V-macOS-arm64.zip"
+          ditto -c -k --keepParent "build/薰子.app" "Kaoruko-$V-macOS.zip"
 
       - name: Publish
         env:
@@ -33,6 +42,6 @@ jobs:
           TAG="v$V"
           if ! gh release view "$TAG" > /dev/null 2>&1; then
             gh release create "$TAG" --target "$GITHUB_SHA" --title "Kaoruko $V" \
-              --notes "Unzip and drag 薰子.app into Applications (Apple Silicon, macOS 13+). The app is not notarized: the first time macOS blocks it, open System Settings > Privacy & Security and click Open Anyway."
+              --notes "Unzip and drag 薰子.app into Applications (Apple Silicon or Intel, macOS 13+). The app is not notarized: the first time macOS blocks it, open System Settings > Privacy & Security and click Open Anyway."
           fi
-          gh release upload "$TAG" "Kaoruko-$V-macOS-arm64.zip" --clobber
+          gh release upload "$TAG" "Kaoruko-$V-macOS.zip" --clobber
