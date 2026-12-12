@@ -41,7 +41,7 @@ By default, the app only reads local files on your machine and queries the local
 | **Claude (Statusline Hook)** | Add `"statusLine": {"type": "command", "command": "/path/to/Tsibec-desk-pet/extras/claude-statusline.sh"}` to `~/.claude/settings.json`. | Claude Pro/Max + Claude Code CLI (`jq` required) |
 | **Claude (Claude Usage Tracker)** | Automatic. Install open-source [Claude Usage Tracker](https://github.com/hamed-elfayome/Claude-Usage-Tracker) and enable its Statusline cache (`~/.claude/.statusline-usage-cache`). | Useful for Claude Desktop users |
 | **Claude (Live API, off by default)** | Right-click -> Quota Sources -> Live Claude Query. Reads local Claude Code credentials to poll usage every 5 minutes. Uses an undocumented endpoint; leave off if you prefer. | Signed into Claude Code locally |
-| **Any Custom Tool** | Write a small JSON file into `~/.pet-quota/<name>.json` following `docs/quota-sources.md`. | Scriptable usage source |
+| **Any Custom Tool** | Write a small JSON file into `~/.pet-quota/<name>.json` following `docs/额度来源.md`. | Scriptable usage source |
 
 ## Customization
 

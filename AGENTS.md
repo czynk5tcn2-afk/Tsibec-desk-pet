@@ -16,7 +16,7 @@ Builds into `build/`, copies the `.app` bundle to `~/Applications/`, and relaunc
 - `Resources/frames/`: 8 transparent PNG frames (`day_` / `night_` × `idle`, `blink`, `read`, `hold`). Must share identical dimensions and bottom-aligned feet.
 - `tools/cutout.py`: Removes white backgrounds from character sprites (requires Pillow, numpy, scipy).
 - `extras/claude-statusline.sh`: Claude Code statusline hook writing official `rate_limits` into `~/.pet-quota/claude.json`.
-- `docs/quota-sources.md`: Generic JSON schema for adding new quota providers.
+- `docs/额度来源.md`: Generic JSON schema for adding new quota providers.
 - Preferences are stored in `UserDefaults` (position, scale, quiet mode, alert thresholds, outfit schedule).
 
 ## Quota Sources
@@ -25,7 +25,7 @@ Builds into `build/`, copies the `.app` bundle to `~/Applications/`, and relaunc
 - **Codex Session Logs**: Reads the latest `token_count` event's `rate_limits` (`primary` = 5h, `secondary` = weekly) from `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` (last 4 days, tail 256 KB).
 - **Claude Usage Tracker**: Reads `~/.claude/.statusline-usage-cache` when updated within the last 15 minutes.
 - **Claude Live Query** (`liveClaude`, **disabled by default**): Reads local Claude Code credentials to call `api.anthropic.com/api/oauth/usage` and writes `~/.pet-quota/claude.json`. Never refreshes expired tokens automatically.
-- **Generic Folder (`~/.pet-quota/*.json`)**: Any JSON matching `docs/quota-sources.md`. Files named `Claude` updated within 6 hours take precedence over CSV logs.
+- **Generic Folder (`~/.pet-quota/*.json`)**: Any JSON matching `docs/额度来源.md`. Files named `Claude` updated within 6 hours take precedence over CSV logs.
 - **Quota Log CSV**: Optional CSV path (e.g., `~/.claude/quota-log.csv`), configurable via `defaults write <bundle-id> csvPath <path>`.
 - Do not add credential-reading, undocumented API calls, or network uploads without keeping them opt-in and off by default.
 
