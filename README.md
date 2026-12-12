@@ -14,6 +14,7 @@ A lightweight macOS anime desktop companion that sits on your screen while you s
 - **GPU-driven Motion**: Breathing, blinking, 36-strip wind sway on hair and skirt, squash-and-stretch hops, spring-physics swing while dragging, cursor-aware head tilts, daytime petals, and night stars.
 - **Interactive**: Click to say hello or pat her head; right-click menu to feed cake, read together, or take a nap.
 - **Pomodoro Study Mode**: 25 / 50-minute study timer where she reads alongside you, reminds you to rest, and tracks completed daily sessions.
+- **Four Looks**: Right-click -> 形象 switches between Kaoruko and anime-girl versions of Claude, GPT and Gemini, with a spin and a short self-introduction. The three AI looks have one outfit each.
 - **Day & Night Routine**: Switches between daytime outfit and nightwear on a configurable schedule, with a spin animation and auto-nap when idle.
 - **AI Quota Alerts**: Bubble alerts whenever Claude or Codex 5-hour / weekly usage limits shift, plus a quick "Check Quotas" summary in the right-click menu. Polls local Codex every 5 minutes without requiring an open chat session.
 - **Tiny Footprint**: ~20 MB RAM and <1% CPU (animations run on Core Animation). Includes a Low-Power mode in the menu.
@@ -28,7 +29,7 @@ cd Tsibec-desk-pet
 ./build.sh install
 ```
 
-Installs to `~/Applications/Kaoruko.app` and launches it, adding a `✿` icon to the macOS menu bar with the same actions as right-clicking the pet. Enable launch-at-login from the menu if desired.
+Installs to `~/Applications/薰子.app` and launches it, adding a `✿` icon to the macOS menu bar with the same actions as right-clicking the pet. Enable launch-at-login from the menu if desired.
 
 ## Quota Data Sources
 
@@ -46,6 +47,7 @@ By default, the app only reads local files on your machine and queries the local
 ## Customization
 
 - **Swap Character Art**: Replace the 8 transparent PNGs in `Resources/frames/` (`day_` / `night_` × `idle`, `blink`, `read`, `hold`) keeping matching dimensions and aligned feet. White-background images can be matted with `tools/cutout.py`. Re-run `./build.sh install`.
+- **Add a Look**: Add a case to `Skin` in `Sources/main.swift` and drop `<name>_idle.png` and `<name>_blink.png` (same shape as the others) into `Resources/frames/`; `_read` / `_hold` are optional and fall back to `_idle`. `tools/skin-cutout.py` and `tools/skin-frames.py` show how the Claude / GPT / Gemini frames were cut from three-view sheets.
 - **Edit Dialogue**: Search for `lines` in `Sources/main.swift`.
 - **AI Assistants**: Read [AGENTS.md](AGENTS.md) before modifying code.
 

@@ -10,6 +10,19 @@ import ServiceManagement
 enum Outfit: String { case day, night }
 enum Pose: String { case idle, blink, read, hold }
 enum Mode { case idle, reading, napping, studying }
+/// 形象：薰子本人，或三个 AI 的娘化形象（只有一套衣服，没有看书和抱衣服的图时用站立图）
+enum Skin: String, CaseIterable {
+    case kaoruko, claude, gpt, gemini
+    var title: String { ["kaoruko": "薰子", "claude": "Claude", "gpt": "GPT", "gemini": "Gemini"][rawValue]! }
+    var hello: String {
+        switch self {
+        case .kaoruko: return "换回来啦，还是我陪你。"
+        case .claude: return "我是 Claude，书已经带来了。"
+        case .gpt: return "我是 GPT，小龙来报到。"
+        case .gemini: return "我是 Gemini，喵～今天也闪闪发光！"
+        }
+    }
+}
 
 final class Prefs {
     private static let d = UserDefaults.standard
@@ -25,6 +38,7 @@ final class Prefs {
     }
     static var dayAt: String { get { d.string(forKey: "dayAt") ?? "08:00" } set { d.set(newValue, forKey: "dayAt") } }
     static var nightAt: String { get { d.string(forKey: "nightAt") ?? "22:00" } set { d.set(newValue, forKey: "nightAt") } }
+    static var skin: Skin { get { Skin(rawValue: d.string(forKey: "skin") ?? "") ?? .kaoruko } set { d.set(newValue.rawValue, forKey: "skin") } }
     static var outfitOverride: String? { get { d.string(forKey: "outfitOverride") } set { d.set(newValue, forKey: "outfitOverride") } }
     static var overrideUntil: Double { get { d.double(forKey: "overrideUntil") } set { d.set(newValue, forKey: "overrideUntil") } }
     /// 脚底中心点在屏幕上的位置（换大小时脚不动）
@@ -65,6 +79,31 @@ struct Frame {
         guard x >= 0, y >= 0, x < w, y < h else { return false }
         return alpha[y * w + x] > 24
     }
+}
+
+func hasFrame(_ name: String) -> Bool {
+    Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "frames") != nil
+}
+
+/// 一个形象的全部立绘。薰子有常服/睡衣两套；其他形象只有一套，两套都指向它
+func loadSkin(_ skin: Skin) -> [Outfit: [Pose: Frame]] {
+    let poses = [Pose.idle, .blink, .read, .hold]
+    if skin == .kaoruko {
+        var f: [Outfit: [Pose: Frame]] = [:]
+        for o in [Outfit.day, .night] {
+            var m: [Pose: Frame] = [:]
+            for p in poses { m[p] = loadFrame("\(o.rawValue)_\(p.rawValue)") }
+            f[o] = m
+        }
+        return f
+    }
+    let idle = loadFrame("\(skin.rawValue)_idle")
+    var m: [Pose: Frame] = [:]
+    for p in poses {
+        let name = "\(skin.rawValue)_\(p.rawValue)"
+        m[p] = p == .idle ? idle : hasFrame(name) ? loadFrame(name) : idle
+    }
+    return [.day: m, .night: m]
 }
 
 func loadFrame(_ name: String) -> Frame {
@@ -668,7 +707,8 @@ final class PetPanel: NSPanel {
 // MARK: - 薰子
 
 final class Pet: NSObject {
-    let frames: [Outfit: [Pose: Frame]]
+    var frames: [Outfit: [Pose: Frame]]
+    var skin: Skin
     let window: PetPanel
     let view = PetView()
     // 立绘分几层，各管一种动作，互不打架：
@@ -711,13 +751,8 @@ final class Pet: NSObject {
     var studyMinutes = 25
 
     override init() {
-        var f: [Outfit: [Pose: Frame]] = [:]
-        for o in [Outfit.day, .night] {
-            var m: [Pose: Frame] = [:]
-            for p in [Pose.idle, .blink, .read, .hold] { m[p] = loadFrame("\(o.rawValue)_\(p.rawValue)") }
-            f[o] = m
-        }
-        frames = f
+        skin = Prefs.skin
+        frames = loadSkin(skin)
         window = PetPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         super.init()
 
@@ -1557,6 +1592,7 @@ final class Pet: NSObject {
 
     func changeOutfit(to target: Outfit, manual: Bool = false) {
         guard target != outfit, !changing else { return }
+        if skin != .kaoruko { outfit = target; render(); return }   // 只有一套衣服，不换
         changing = true
         let wasNapping = mode == .napping
         if wasNapping { stopZzz() }
@@ -1602,6 +1638,31 @@ final class Pet: NSObject {
             let r = spriteRect.width * CGFloat.random(in: 0.45...0.65)
             twinkle(at: CGPoint(x: c.x + cos(a) * r, y: c.y + sin(a) * r * 1.3), size: CGFloat.random(in: 9...15))
         }
+    }
+
+    /// 换形象：和换装一样转一圈，转到侧面看不见的那一刻换图
+    func changeSkin(to target: Skin) {
+        guard target != skin, !changing else { return }
+        changing = true
+        Prefs.skin = target
+        if mode == .napping { stopZzz() }
+        spin()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.225) { [weak self] in
+            guard let self else { return }
+            self.skin = target
+            self.frames = loadSkin(target)
+            self.transient = nil
+            self.transientToken += 1
+            if self.mode == .napping { self.mode = .idle; self.idleMotion(); self.setLean(0, 0.3) }
+            self.render()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
+            guard let self else { return }
+            self.burst()
+            self.hop(10)
+            self.say(target.hello, seconds: 3.5, force: true)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.changing = false }
     }
 
     func manualOutfit(_ o: Outfit) {
@@ -1778,6 +1839,10 @@ final class Pet: NSObject {
             ActionItem("不提醒", on: a == "off") { Prefs.quotaAlert = "off" },
         ]))
         m.addItem(.separator())
+        m.addItem(submenu("形象", Skin.allCases.map { s in
+            ActionItem(s.title, on: skin == s) { [weak self] in self?.changeSkin(to: s) }
+        }))
+        if skin == .kaoruko {
         m.addItem(ActionItem("换常服", on: outfit == .day) { [weak self] in self?.manualOutfit(.day) })
         m.addItem(ActionItem("换睡衣", on: outfit == .night) { [weak self] in self?.manualOutfit(.night) })
         var timeItems: [NSMenuItem] = []
@@ -1795,6 +1860,7 @@ final class Pet: NSObject {
                 Prefs.nightAt = t; Prefs.outfitOverride = nil; self?.tick() })
         }
         m.addItem(submenu("换装时间", timeItems))
+        }
         let sc = Prefs.scale
         m.addItem(submenu("大小", [("小", 0.75), ("中", 1.0), ("大", 1.25), ("特大", 1.5)].map { name, v in
             ActionItem(name, on: abs(sc - v) < 0.01) { [weak self] in
@@ -1840,6 +1906,8 @@ final class Pet: NSObject {
     func debug(_ cmd: String) {
         switch cmd {
         case "greet": greet()
+        case let c where c.hasPrefix("skin:"):
+            if let s = Skin(rawValue: String(c.dropFirst(5))) { changeSkin(to: s) }
         case "pat": pat()
         case "cake": cake()
         case "read": toggleReading()
@@ -1890,7 +1958,7 @@ final class Pet: NSObject {
               let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: path) as CFURL, "public.png" as CFString, 1, nil) else { return }
         CGImageDestinationAddImage(dest, img, nil)
         CGImageDestinationFinalize(dest)
-        let info = "frame=\(window.frame) visible=\(window.isVisible) ignores=\(window.ignoresMouseEvents) outfit=\(outfit) mode=\(mode) codex5=\(codex.five?.used ?? -1) codexWeek=\(codex.week?.used ?? -1) claudeNote=\(live.claudeNote ?? "-") codexNote=\(live.codexNote ?? "-") sources=\(folder.sources.values.map { "\($0.name):" + $0.windows.map { "\($0.label)=\(pct($0.used))" }.joined(separator: ",") }.sorted())"
+        let info = "frame=\(window.frame) visible=\(window.isVisible) ignores=\(window.ignoresMouseEvents) skin=\(skin.rawValue) outfit=\(outfit) mode=\(mode) codex5=\(codex.five?.used ?? -1) codexWeek=\(codex.week?.used ?? -1) claudeNote=\(live.claudeNote ?? "-") codexNote=\(live.codexNote ?? "-") sources=\(folder.sources.values.map { "\($0.name):" + $0.windows.map { "\($0.label)=\(pct($0.used))" }.joined(separator: ",") }.sorted())"
         try? info.write(toFile: path + ".txt", atomically: true, encoding: .utf8)
     }
 }

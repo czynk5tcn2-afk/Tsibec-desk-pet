@@ -13,7 +13,9 @@ Builds into `build/`, copies the `.app` bundle to `~/Applications/`, and relaunc
 ## Project Structure
 
 - `Sources/main.swift`: All application logic (`Pet` window/animation/menu, `QuotaWatcher` CSV reader, `CodexWatcher` session log reader, `FolderWatcher` for `~/.pet-quota/` and Claude Usage Tracker cache, `LiveFetcher` 5-minute background poller, `BubbleView` speech bubble).
-- `Resources/frames/`: 8 transparent PNG frames (`day_` / `night_` × `idle`, `blink`, `read`, `hold`). Must share identical dimensions and bottom-aligned feet.
+- `Resources/frames/`: Kaoruko's 8 transparent PNG frames (`day_` / `night_` × `idle`, `blink`, `read`, `hold`), plus `claude_`, `gpt_`, `gemini_` × `idle`, `blink` for the other looks (540×842, same aspect, bottom-aligned feet). A look without `read` / `hold` uses `idle`.
+- Looks (`Skin` enum, `Prefs.skin`, the right-click Look submenu): only Kaoruko changes outfits; other looks follow the day/night schedule silently (petals vs stars) and hide the outfit menu items. `changeSkin(to:)` swaps frames mid-spin. Debug command `skin:<kaoruko|claude|gpt|gemini>`.
+- `tools/skin-cutout.py` / `tools/skin-frames.py`: how the three AI looks were cut from front views of three-view sheets and given closed-eye blink frames.
 - `tools/cutout.py`: Removes white backgrounds from character sprites (requires Pillow, numpy, scipy).
 - `extras/claude-statusline.sh`: Claude Code statusline hook writing official `rate_limits` into `~/.pet-quota/claude.json`.
 - `docs/额度来源.md`: Generic JSON schema for adding new quota providers.
@@ -34,7 +36,7 @@ Builds into `build/`, copies the `.app` bundle to `~/Applications/`, and relaunc
 A built-in debug command pipe is disabled by default:
 
 1. Enable `debug` in `UserDefaults` and relaunch the app.
-2. Write one or more action names to the app's cache `cmd` file (`greet`, `pat`, `cake`, `read`, `nap`, `day`, `night`, `quota`, `chat`, `study`, `studydone`, `autonap`, `fakequota`, `hop`, `spin`, `fidget`, `petal`, `twinkle`, `swing`, `codexpoll`, `folderpoll`, `livepoll`).
+2. Write one or more action names to the app's cache `cmd` file (`greet`, `skin:<name>`, `pat`, `cake`, `read`, `nap`, `day`, `night`, `quota`, `chat`, `study`, `studydone`, `autonap`, `fakequota`, `hop`, `spin`, `fidget`, `petal`, `twinkle`, `swing`, `codexpoll`, `folderpoll`, `livepoll`).
 3. Use `snap:<name>` or `snap:<name>@0.3` to render the window onto a dark backdrop PNG plus a `.txt` state dump for automated verification.
 
 ## Animation Architecture
